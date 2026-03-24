@@ -10,3 +10,4 @@ import app.revanced.patcher.patch.BytecodePatchContext
  */
 internal val BytecodePatchContext.photoErrorCallbackMethod
     by gettingFirstMethodDeclaratively("photo_cant_load")
+
