@@ -1,0 +1,23 @@
+services:
+  patcher:
+    build:
+      context: .
+      args:
+        CLI_VERSION: "6.0.0"        # ReVanced CLI version
+        PATCHES_TAG: "v6.1.0"       # revanced-patches git tag
+    volumes:
+      - ./apk:/input/apk:ro
+      - ./patch-src:/input/patch-src:ro
+      - ./output:/output
+      - gradle-cache:/root/.gradle  # persist Gradle cache across runs
+    environment:
+      PATCH_NAME: "Persist view-once media"
+      ORG_GRADLE_PROJECT_githubPackagesUsername: ${GITHUB_PACKAGES_USERNAME}
+      ORG_GRADLE_PROJECT_githubPackagesPassword: ${GITHUB_PACKAGES_PASSWORD}
+      ORG_GRADLE_PROJECT_gaborUsername: ${GITHUB_PACKAGES_USERNAME}
+      ORG_GRADLE_PROJECT_gaborPassword: ${GITHUB_PACKAGES_PASSWORD}
+      ORG_GRADLE_PROJECT_gprUsername: ${GITHUB_PACKAGES_USERNAME}
+      ORG_GRADLE_PROJECT_gprPassword: ${GITHUB_PACKAGES_PASSWORD}
+
+volumes:
+  gradle-cache:
