@@ -55,12 +55,13 @@ val persistViewOnceMediaPatch = bytecodePatch(
             if (it.type == "J" || it.type == "D") 2 else 1
         }
         val thisReg = regCount - paramWordCount
+        val paramReg = thisReg + 1 // first parameter after 'this'
 
-        // Inject at the very start: call extension with the callback instance.
+        // Inject at the very start: call extension with callback + media param.
         mutableMethod.addInstructions(
             0,
             """
-                invoke-static {v$thisReg}, $EXTENSION_CLASS->onViewOnceMediaLoaded(Ljava/lang/Object;)V
+                invoke-static {v$thisReg, v$paramReg}, $EXTENSION_CLASS->onViewOnceMediaLoaded(Ljava/lang/Object;Ljava/lang/Object;)V
             """,
         )
     }

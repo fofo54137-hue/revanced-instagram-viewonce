@@ -14,8 +14,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
-import java.net.HttpURLConnection;
-import java.net.URL;
 
 /**
  * Extension injected into the view-once media success callback.
@@ -26,15 +24,24 @@ public final class PersistViewOnceMediaPatch {
 
     private static final String TAG = "RV-ViewOnce";
     private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static long lastSaveTimestamp = 0;
 
     /**
      * Called from the patched success callback method.
      * @param callbackInstance the callback object (has fields pointing to the controller)
+     * @param mediaParam the media parameter passed to the success callback
      */
-    public static void onViewOnceMediaLoaded(Object callbackInstance) {
+    public static void onViewOnceMediaLoaded(Object callbackInstance, Object mediaParam) {
+        // Deduplicate: ignore callbacks within 3 seconds of last save
+        long now = System.currentTimeMillis();
+        if (now - lastSaveTimestamp < 3000) {
+            return;
+        }
+        lastSaveTimestamp = now;
+
         Log.i(TAG, "onViewOnceMediaLoaded: callback fired, class=" + callbackInstance.getClass().getName());
 
-        // Post delayed to ensure the bitmap is fully rendered
+        // Post delayed to ensure the bitmap/video is fully rendered
         handler.postDelayed(() -> {
             try {
                 Object controller = findController(callbackInstance);
@@ -44,13 +51,23 @@ public final class PersistViewOnceMediaPatch {
                 }
                 Log.i(TAG, "Found controller: " + controller.getClass().getName());
 
-                // Try to save photo first
-                boolean savedPhoto = trySavePhoto(controller);
-
-                // Try to save video
-                if (!savedPhoto) {
-                    trySaveVideo(controller);
+                // Check if this is a video (controller has non-null videoPlayer field)
+                boolean isVideo = false;
+                try {
+                    Field vpField = controller.getClass().getDeclaredField("videoPlayer");
+                    vpField.setAccessible(true);
+                    isVideo = vpField.get(controller) != null;
+                } catch (NoSuchFieldException e) {
+                    // No videoPlayer field — photo only
+                } catch (Exception e) {
+                    Log.w(TAG, "videoPlayer check: " + e.getMessage());
                 }
+
+                if (isVideo) {
+                    Log.i(TAG, "Video detected — saving thumbnail frame");
+                }
+                // Save the current frame (photo or video thumbnail)
+                trySavePhoto(controller);
             } catch (Exception e) {
                 Log.e(TAG, "onViewOnceMediaLoaded error: " + e.getMessage());
             }
@@ -170,61 +187,6 @@ public final class PersistViewOnceMediaPatch {
         return false;
     }
 
-    private static void trySaveVideo(Object controller) {
-        try {
-            // Search all fields recursively for VideoUrlImpl
-            String videoUrl = findVideoUrl(controller, 0);
-            if (videoUrl != null) {
-                Log.i(TAG, "Found video URL, downloading...");
-                downloadVideo(videoUrl);
-            } else {
-                Log.w(TAG, "No video URL found");
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "trySaveVideo error: " + e.getMessage());
-        }
-    }
-
-    private static String findVideoUrl(Object obj, int depth) {
-        if (obj == null || depth > 4) return null;
-        try {
-            for (Field f : obj.getClass().getDeclaredFields()) {
-                f.setAccessible(true);
-                Object val = f.get(obj);
-                if (val == null) continue;
-
-                if (val.getClass().getName().contains("VideoUrlImpl")
-                        || val.getClass().getName().contains("VideoUrl")) {
-                    // Extract URL string from this object
-                    for (Field urlField : val.getClass().getDeclaredFields()) {
-                        if (urlField.getType() == String.class) {
-                            urlField.setAccessible(true);
-                            String url = (String) urlField.get(val);
-                            if (url != null && url.startsWith("http")) {
-                                return url;
-                            }
-                        }
-                    }
-                    // Check superclass
-                    if (val.getClass().getSuperclass() != null) {
-                        for (Field urlField : val.getClass().getSuperclass().getDeclaredFields()) {
-                            if (urlField.getType() == String.class) {
-                                urlField.setAccessible(true);
-                                String url = (String) urlField.get(val);
-                                if (url != null && url.startsWith("http")) {
-                                    return url;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "findVideoUrl depth=" + depth + " error: " + e.getMessage());
-        }
-        return null;
-    }
-
     private static Object findFieldByTypeName(Object obj, String typeNamePart) {
         try {
             for (Field f : obj.getClass().getDeclaredFields()) {
@@ -260,44 +222,4 @@ public final class PersistViewOnceMediaPatch {
         }
     }
 
-    private static void downloadVideo(final String videoUrl) {
-        new Thread(() -> {
-            try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(videoUrl).openConnection();
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
-                conn.connect();
-                if (conn.getResponseCode() != 200) {
-                    Log.e(TAG, "Video download failed: HTTP " + conn.getResponseCode());
-                    return;
-                }
-                File dir = new File(
-                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                        "InstagramViewOnce");
-                if (!dir.exists()) dir.mkdirs();
-                String filename = "viewonce_" + System.currentTimeMillis() + ".mp4";
-                File file = new File(dir, filename);
-                InputStream is = conn.getInputStream();
-                try {
-                    FileOutputStream fos = new FileOutputStream(file);
-                    try {
-                        byte[] buf = new byte[8192];
-                        int len;
-                        while ((len = is.read(buf)) > 0) {
-                            fos.write(buf, 0, len);
-                        }
-                        fos.flush();
-                        Log.i(TAG, "Video saved: " + file.getAbsolutePath());
-                    } finally {
-                        fos.close();
-                    }
-                } finally {
-                    is.close();
-                    conn.disconnect();
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "downloadVideo error: " + e.getMessage());
-            }
-        }).start();
-    }
 }
