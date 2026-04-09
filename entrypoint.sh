@@ -53,11 +53,19 @@ fi
 log "Built → $RVP"
 
 # ─────────────────────────────────────────────────────────
-# 3. Locate input APK and keystore
+# 3. Download APK if not present, then locate keystore
 # ─────────────────────────────────────────────────────────
 
-APK=$(find /input/apk -maxdepth 1 -name "*.apk" ! -name "*-patched*" | head -1)
-[ -z "$APK" ] && { log "ERROR: no .apk found in /input/apk"; exit 1; }
+INSTAGRAM_VERSION="${INSTAGRAM_VERSION:-416.0.0.47.66}"
+
+APK=$(find /input/apk -maxdepth 1 -name "*.apk" ! -name "*-patched*" 2>/dev/null | head -1)
+if [ -z "$APK" ]; then
+    log "No APK found in /input/apk — downloading Instagram v${INSTAGRAM_VERSION} via apkeep..."
+    mkdir -p /input/apk
+    apkeep -a "com.instagram.android@${INSTAGRAM_VERSION}" -d apk-pure /input/apk
+    APK=$(find /input/apk -maxdepth 1 -name "*.apk" ! -name "*-patched*" | head -1)
+    [ -z "$APK" ] && { log "ERROR: apkeep download failed"; exit 1; }
+fi
 log "Input APK → $APK"
 
 KS_ARGS=()
@@ -113,5 +121,12 @@ java -jar "$CLI_JAR" patch \
     "${KS_ARGS[@]}" \
     --out "$OUTPUT" \
     "$APK"
+
+# ─────────────────────────────────────────────────────────
+# 6. Copy .rvp bundle to output (for ReVanced Manager users)
+# ─────────────────────────────────────────────────────────
+
+cp "$RVP" /output/
+log "RVP bundle → /output/$(basename "$RVP")"
 
 log "Done → $OUTPUT"

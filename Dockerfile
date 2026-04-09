@@ -33,11 +33,19 @@ RUN wget -q \
 ARG PATCHES_TAG=v6.1.0
 RUN git clone --depth 1 --branch "${PATCHES_TAG}" \
         https://github.com/ReVanced/revanced-patches.git /build/revanced-patches \
-    && echo "sdk.dir=${ANDROID_HOME}" > /build/revanced-patches/local.properties
+    || git clone --depth 1 --branch "${PATCHES_TAG}" \
+        https://gitlab.com/ReVanced/revanced-patches.git /build/revanced-patches
+RUN echo "sdk.dir=${ANDROID_HOME}" > /build/revanced-patches/local.properties
 
 # Pre-cache Gradle wrapper + dependencies (speeds up runtime builds)
 RUN cd /build/revanced-patches \
     && ./gradlew --no-daemon dependencies 2>&1 || true
+
+# ── apkeep (APK downloader) ──
+ARG APKEEP_VERSION=0.18.0
+RUN wget -q "https://github.com/EFForg/apkeep/releases/download/${APKEEP_VERSION}/apkeep-x86_64-unknown-linux-gnu" \
+        -O /usr/local/bin/apkeep \
+    && chmod +x /usr/local/bin/apkeep
 
 COPY entrypoint.sh /build/entrypoint.sh
 RUN chmod +x /build/entrypoint.sh
