@@ -1,15 +1,16 @@
-# Instagram View-Once Patcher
+# Instagram View-Once (ReVanced)
 
-Patch Instagram so that **view-once photos and videos become permanent** — you can view them as many times as you want and save them normally.
+Custom ReVanced patch bundle that **saves Instagram view-once photos and videos**
+to `Pictures/InstagramViewOnce` before they expire.
 
-The build also includes the **Hide ads** patch from ReVanced.
-
-Everything runs inside Docker. The Instagram APK is downloaded automatically.
+The build produces a standalone `.rvp` that you load into **ReVanced Manager**
+alongside the official bundle. Only the *Save view-once media* patch is exposed.
 
 ## What you need
 
 - **Docker** installed and running ([Get Docker](https://docs.docker.com/get-docker/))
-- **A GitHub account** (free)
+- **A GitHub account** (free) — required to download the ReVanced Gradle plugin
+  from GitHub Packages
 
 ## Setup
 
@@ -36,23 +37,18 @@ GITHUB_PACKAGES_PASSWORD=ghp_xxxxxxxxxxxxxxxxxxxx
 ## Build
 
 ```bash
-docker compose up --build
+docker compose run --rm slim
 ```
 
-The first time it takes a while. After that it's much faster.
+The first run takes a while (Android SDK + ReVanced Patches clone + Gradle
+dependency download). Later runs are much faster thanks to the persistent
+Gradle cache.
 
-When it's done, the patched APK is in `output/instagram-patched.apk`.
+Output: `output/viewonce-standalone.rvp` (~2.4 MB).
 
 ## Install
 
-1. Send `output/instagram-patched.apk` to your phone
-2. Uninstall the official Instagram
-3. Install the patched APK
-4. Done — view-once media now stays in chat and ads are removed
-
-## What's included
-
-| Patch | What it does |
-|-------|-------------|
-| **Persist view-once media** | View-once photos/videos become permanent and saveable |
-| **Hide ads** | Removes ads from feed, stories and reels |
+1. Copy `output/viewonce-standalone.rvp` to your phone
+2. Open **ReVanced Manager** → *Sources* → **+ Add bundle**
+3. Pick the file — it appears as **daboynb / Instagram View-Once**
+4. Patch Instagram as usual, selecting the **Save view-once media** patch

@@ -1,17 +1,18 @@
 services:
-  patcher:
+  # Build a slim, standalone .rvp containing ONLY the view-once patch,
+  # ready to be loaded into ReVanced Manager alongside the official bundle.
+  # Run with: docker compose run --rm slim
+  slim:
     build:
       context: .
       args:
-        CLI_VERSION: "6.0.0"        # ReVanced CLI version
         PATCHES_TAG: "v6.1.0"       # revanced-patches git tag
     volumes:
-      - ./apk:/input/apk:ro
       - ./patch-src:/input/patch-src:ro
+      - ./build-slim-rvp.sh:/build/build-slim-rvp.sh:ro
       - ./output:/output
       - gradle-cache:/root/.gradle  # persist Gradle cache across runs
     environment:
-      PATCH_NAME: "Persist view-once media"
       ORG_GRADLE_PROJECT_githubPackagesUsername: ${GITHUB_PACKAGES_USERNAME}
       ORG_GRADLE_PROJECT_githubPackagesPassword: ${GITHUB_PACKAGES_PASSWORD}
       ORG_GRADLE_PROJECT_gaborUsername: ${GITHUB_PACKAGES_USERNAME}

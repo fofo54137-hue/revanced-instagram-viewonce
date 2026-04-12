@@ -22,8 +22,10 @@ The patch follows the standard ReVanced two-layer pattern:
 
 - Target app: `com.instagram.android`
 - Depends on `sharedExtensionPatch` from ReVanced's shared extension infrastructure.
-- The `apk/` directory holds the target Instagram APK (v401.0.0.48.79) and a keystore from a previously patched build (v416.0.0.47.66).
-- The `rvp/` directory holds the ReVanced Patches bundle (`patches-6.1.0.rvp`) used as the base patch set.
+- `build-slim-rvp.sh` (run inside the Docker image) prunes the upstream
+  `revanced-patches` clone to the minimal subset needed by this patch,
+  rebrands the bundle metadata, compiles to DEX with `:patches:buildAndroid`,
+  and writes the final bundle to `output/viewonce-standalone.rvp`.
 
 ## Raven ViewMode Enum Reference
 

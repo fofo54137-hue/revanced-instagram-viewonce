@@ -1,14 +1,5 @@
 # Credentials
 .env
 
-# APK files and keystores
-apk/
-*.apk
-*.keystore
-*.jks
-
 # Build output
 output/
-
-# ReVanced patches bundle
-rvp/

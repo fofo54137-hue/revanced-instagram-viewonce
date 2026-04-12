@@ -12,7 +12,7 @@ private const val EXTENSION_CLASS =
 
 @Suppress("unused")
 val persistViewOnceMediaPatch = bytecodePatch(
-    name = "Persist view-once media",
+    name = "Save view-once media",
     description = """
         Intercepts the view-once media viewer callback and saves photos/videos
         to Pictures/InstagramViewOnce before they expire.

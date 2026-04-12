@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git wget unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# ── Android SDK (needed by the extensions Gradle module) ──
+# ── Android SDK (needed by the extensions Gradle modules) ──
 ENV ANDROID_HOME=/opt/android-sdk
 ENV PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
 
@@ -19,17 +19,7 @@ RUN mkdir -p "${ANDROID_HOME}/cmdline-tools" \
 
 WORKDIR /build
 
-# ── ReVanced CLI ──
-ARG CLI_VERSION=6.0.0
-RUN wget -q \
-        "https://github.com/ReVanced/revanced-cli/releases/download/v${CLI_VERSION}/revanced-cli-${CLI_VERSION}-all.jar" \
-        -O /build/revanced-cli.jar \
-    || { echo "Direct download failed, trying GitHub API..."; \
-         ASSET_URL=$(wget -qO- "https://api.github.com/repos/ReVanced/revanced-cli/releases/tags/v${CLI_VERSION}" \
-           | grep -oP '"browser_download_url":\s*"\K[^"]*\.jar' | head -1); \
-         wget -q "$ASSET_URL" -O /build/revanced-cli.jar; }
-
-# ── ReVanced Patches source ──
+# ── ReVanced Patches source (used as build base for the slim .rvp) ──
 ARG PATCHES_TAG=v6.1.0
 RUN git clone --depth 1 --branch "${PATCHES_TAG}" \
         https://github.com/ReVanced/revanced-patches.git /build/revanced-patches \
@@ -41,13 +31,4 @@ RUN echo "sdk.dir=${ANDROID_HOME}" > /build/revanced-patches/local.properties
 RUN cd /build/revanced-patches \
     && ./gradlew --no-daemon dependencies 2>&1 || true
 
-# ── apkeep (APK downloader) ──
-ARG APKEEP_VERSION=0.18.0
-RUN wget -q "https://github.com/EFForg/apkeep/releases/download/${APKEEP_VERSION}/apkeep-x86_64-unknown-linux-gnu" \
-        -O /usr/local/bin/apkeep \
-    && chmod +x /usr/local/bin/apkeep
-
-COPY entrypoint.sh /build/entrypoint.sh
-RUN chmod +x /build/entrypoint.sh
-
-ENTRYPOINT ["/build/entrypoint.sh"]
+ENTRYPOINT ["/build/build-slim-rvp.sh"]
