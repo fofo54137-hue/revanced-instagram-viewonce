@@ -52,3 +52,8 @@ Output: `output/viewonce-standalone.rvp` (~2.4 MB).
 2. Open **ReVanced Manager** → *Sources* → **+ Add bundle**
 3. Pick the file — it appears as **daboynb / Instagram View-Once**
 4. Patch Instagram as usual, selecting the **Save view-once media** patch
+
+## Compatibility
+
+Tested only on Instagram **416.0.0.47.66**. Other versions may work (the patch
+uses runtime fingerprints, not hardcoded offsets) but are not verified.
