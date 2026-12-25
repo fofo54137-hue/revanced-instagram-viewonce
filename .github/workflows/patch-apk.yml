@@ -35,21 +35,20 @@ jobs:
         run: |
           set -e
           URL=$(curl -fsSL https://api.github.com/repos/ReVanced/revanced-cli/releases/latest | grep -o 'https://[^"]*\.jar' | head -1)
-          echo "cli: $URL"
           curl -fL -o work/cli.jar "$URL"
 
       - name: Make keystore
         run: |
-          keytool -genkeypair -v -keystore work/ks.jks -alias rev -keyalg RSA -keysize 2048 \
+          keytool -genkeypair -v -storetype PKCS12 -keystore work/ks.p12 -alias rev -keyalg RSA -keysize 2048 \
             -validity 10000 -storepass revanced -keypass revanced \
             -dname "CN=ReVanced, OU=ReVanced, O=ReVanced, L=NA, S=NA, C=NA"
 
       - name: Patch
         run: |
           java -jar work/cli.jar patch \
-            -p work/viewonce.rvp -b \
+            -p work/viewonce.rvp -b -e "Save view-once media" \
             -o work/instagram-viewonce-patched.apk \
-            --keystore work/ks.jks --keystore-password revanced \
+            --keystore work/ks.p12 --keystore-password revanced \
             --keystore-entry-alias rev --keystore-entry-password revanced \
             -t work/tmp \
             work/instagram.apk
