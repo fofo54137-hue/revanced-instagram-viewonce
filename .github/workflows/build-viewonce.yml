@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   build:
@@ -15,8 +16,8 @@ jobs:
 
       - name: Validate GitHub Packages credentials
         env:
-          GH_PACKAGES_USERNAME: ${{ secrets.GH_PACKAGES_USERNAME }}
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          GH_PACKAGES_USERNAME: ${{ github.actor }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "$GH_PACKAGES_USERNAME" ] || [ -z "$GH_PACKAGES_TOKEN" ]; then
             echo "::error::Add GH_PACKAGES_USERNAME and GH_PACKAGES_TOKEN repository secrets first."
@@ -25,8 +26,8 @@ jobs:
 
       - name: Prepare build credentials
         env:
-          GH_PACKAGES_USERNAME: ${{ secrets.GH_PACKAGES_USERNAME }}
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          GH_PACKAGES_USERNAME: ${{ github.actor }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           umask 077
           printf 'GITHUB_PACKAGES_USERNAME=%s\nGITHUB_PACKAGES_PASSWORD=%s\n' \
