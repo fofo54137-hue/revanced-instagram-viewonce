@@ -19,10 +19,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Download inputs (base APK parts + rvp)
+      - name: Download inputs
         run: |
           set -e
-          BASE="https://github.com/fofo54137-hue/revanced-instagram-viewonce/releases/download/untagged-9c4f3349b0e0dfc58bae"
+          BASE="https://github.com/fofo54137-hue/revanced-instagram-viewonce/releases/download/v1-inputs"
           mkdir -p work
           curl -fL -o work/p0 "$BASE/ig416.part00"
           curl -fL -o work/p1 "$BASE/ig416.part01"
