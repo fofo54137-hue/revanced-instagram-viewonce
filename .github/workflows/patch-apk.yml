@@ -29,7 +29,6 @@ jobs:
           curl -fL -o work/p2 "$BASE/ig416.part02"
           cat work/p0 work/p1 work/p2 > work/instagram.apk
           curl -fL -o work/viewonce.rvp "$BASE/viewonce-standalone.rvp"
-          ls -l work
           sha256sum work/instagram.apk
 
       - name: Fetch ReVanced CLI
@@ -38,10 +37,6 @@ jobs:
           URL=$(curl -fsSL https://api.github.com/repos/ReVanced/revanced-cli/releases/latest | grep -o 'https://[^"]*\.jar' | head -1)
           echo "cli: $URL"
           curl -fL -o work/cli.jar "$URL"
-          ls -l work/cli.jar
-
-      - name: Show CLI usage
-        run: java -jar work/cli.jar patch --help || java -jar work/cli.jar --help || true
 
       - name: Make keystore
         run: |
@@ -52,11 +47,11 @@ jobs:
       - name: Patch
         run: |
           java -jar work/cli.jar patch \
-            --patch-bundle work/viewonce.rvp \
-            --out work/instagram-viewonce-patched.apk \
+            -p work/viewonce.rvp -b \
+            -o work/instagram-viewonce-patched.apk \
             --keystore work/ks.jks --keystore-password revanced \
-            --alias rev --keystore-entry-password revanced \
-            --temporary-files-path work/tmp \
+            --keystore-entry-alias rev --keystore-entry-password revanced \
+            -t work/tmp \
             work/instagram.apk
 
       - name: Upload patched APK
