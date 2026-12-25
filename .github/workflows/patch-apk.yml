@@ -1,0 +1,68 @@
+name: Patch Instagram with view-once bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download inputs (base APK parts + rvp)
+        run: |
+          set -e
+          BASE="https://github.com/fofo54137-hue/revanced-instagram-viewonce/releases/download/untagged-9c4f3349b0e0dfc58bae"
+          mkdir -p work
+          curl -fL -o work/p0 "$BASE/ig416.part00"
+          curl -fL -o work/p1 "$BASE/ig416.part01"
+          curl -fL -o work/p2 "$BASE/ig416.part02"
+          cat work/p0 work/p1 work/p2 > work/instagram.apk
+          curl -fL -o work/viewonce.rvp "$BASE/viewonce-standalone.rvp"
+          ls -l work
+          sha256sum work/instagram.apk
+
+      - name: Fetch ReVanced CLI
+        run: |
+          set -e
+          URL=$(curl -fsSL https://api.github.com/repos/ReVanced/revanced-cli/releases/latest | grep -o 'https://[^"]*\.jar' | head -1)
+          echo "cli: $URL"
+          curl -fL -o work/cli.jar "$URL"
+          ls -l work/cli.jar
+
+      - name: Show CLI usage
+        run: java -jar work/cli.jar patch --help || java -jar work/cli.jar --help || true
+
+      - name: Make keystore
+        run: |
+          keytool -genkeypair -v -keystore work/ks.jks -alias rev -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass revanced -keypass revanced \
+            -dname "CN=ReVanced, OU=ReVanced, O=ReVanced, L=NA, S=NA, C=NA"
+
+      - name: Patch
+        run: |
+          java -jar work/cli.jar patch \
+            --patch-bundle work/viewonce.rvp \
+            --out work/instagram-viewonce-patched.apk \
+            --keystore work/ks.jks --keystore-password revanced \
+            --alias rev --keystore-entry-password revanced \
+            --temporary-files-path work/tmp \
+            work/instagram.apk
+
+      - name: Upload patched APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-viewonce-patched
+          path: work/instagram-viewonce-patched.apk
+          if-no-files-found: error
+          retention-days: 7
