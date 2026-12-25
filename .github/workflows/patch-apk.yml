@@ -29,7 +29,6 @@ jobs:
           curl -fL -o work/p2 "$BASE/ig416.part02"
           cat work/p0 work/p1 work/p2 > work/instagram.apk
           curl -fL -o work/viewonce.rvp "$BASE/viewonce-standalone.rvp"
-          sha256sum work/instagram.apk
 
       - name: Fetch ReVanced CLI
         run: |
@@ -37,21 +36,15 @@ jobs:
           URL=$(curl -fsSL https://api.github.com/repos/ReVanced/revanced-cli/releases/latest | grep -o 'https://[^"]*\.jar' | head -1)
           curl -fL -o work/cli.jar "$URL"
 
-      - name: Make keystore
-        run: |
-          keytool -genkeypair -v -storetype PKCS12 -keystore work/ks.p12 -alias rev -keyalg RSA -keysize 2048 \
-            -validity 10000 -storepass revanced -keypass revanced \
-            -dname "CN=ReVanced, OU=ReVanced, O=ReVanced, L=NA, S=NA, C=NA"
-
       - name: Patch
         run: |
+          set -e
           java -jar work/cli.jar patch \
             -p work/viewonce.rvp -b -e "Save view-once media" \
             -o work/instagram-viewonce-patched.apk \
-            --keystore work/ks.p12 --keystore-password revanced \
-            --keystore-entry-alias rev --keystore-entry-password revanced \
             -t work/tmp \
             work/instagram.apk
+          ls -l work
 
       - name: Upload patched APK
         uses: actions/upload-artifact@v4
