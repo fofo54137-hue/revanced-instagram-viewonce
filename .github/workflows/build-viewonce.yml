@@ -1,0 +1,49 @@
+name: Build Instagram View-Once RVP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Validate GitHub Packages credentials
+        env:
+          GH_PACKAGES_USERNAME: ${{ secrets.GH_PACKAGES_USERNAME }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$GH_PACKAGES_USERNAME" ] || [ -z "$GH_PACKAGES_TOKEN" ]; then
+            echo "::error::Add GH_PACKAGES_USERNAME and GH_PACKAGES_TOKEN repository secrets first."
+            exit 1
+          fi
+
+      - name: Prepare build credentials
+        env:
+          GH_PACKAGES_USERNAME: ${{ secrets.GH_PACKAGES_USERNAME }}
+          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+        run: |
+          umask 077
+          printf 'GITHUB_PACKAGES_USERNAME=%s\nGITHUB_PACKAGES_PASSWORD=%s\n' \
+            "$GH_PACKAGES_USERNAME" "$GH_PACKAGES_TOKEN" > .env
+          mkdir -p output
+
+      - name: Build standalone RVP with Docker Compose
+        run: docker compose run --build --rm slim
+
+      - name: Upload RVP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-viewonce-rvp
+          path: output/viewonce-standalone.rvp
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove temporary credentials
+        if: always()
+        run: rm -f .env
