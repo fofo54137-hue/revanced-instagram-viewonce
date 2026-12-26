@@ -24,11 +24,12 @@ jobs:
           set -e
           BASE="https://github.com/fofo54137-hue/revanced-instagram-viewonce/releases/download/v1-inputs"
           mkdir -p work
-          curl -fL -o work/p0 "$BASE/ig416.part00"
-          curl -fL -o work/p1 "$BASE/ig416.part01"
-          curl -fL -o work/p2 "$BASE/ig416.part02"
+          curl -fL -o work/p0 "$BASE/ig417.part00"
+          curl -fL -o work/p1 "$BASE/ig417.part01"
+          curl -fL -o work/p2 "$BASE/ig417.part02"
           cat work/p0 work/p1 work/p2 > work/instagram.apk
           curl -fL -o work/viewonce.rvp "$BASE/viewonce-standalone.rvp"
+          sha256sum work/instagram.apk
 
       - name: Fetch ReVanced CLI
         run: |
@@ -40,7 +41,7 @@ jobs:
         run: |
           set -e
           java -jar work/cli.jar patch \
-            -p work/viewonce.rvp -b -e "Save view-once media" \
+            -p work/viewonce.rvp -b -f -e "Save view-once media" \
             -o work/instagram-viewonce-patched.apk \
             -t work/tmp \
             work/instagram.apk
